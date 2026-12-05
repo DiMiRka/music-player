@@ -1,0 +1,36 @@
+services:
+  navidrome:
+    image: deluan/navidrome:latest
+    restart: unless-stopped
+    user: "1000:1000"
+    environment:
+      ND_SCANSCHEDULE: 1h
+      ND_LOGLEVEL: info
+      ND_SESSIONTIMEOUT: 720h
+      ND_BASEURL: ""
+      ND_ENABLESHARING: "false"
+      ND_ENABLEDOWNLOADS: "true"
+    volumes:
+      - ./data:/data
+      - ${MUSIC_DIR:-./music}:/music:ro
+    expose:
+      - "4533"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - navidrome
+
+volumes:
+  caddy_data:
+  caddy_config:
