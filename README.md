@@ -55,11 +55,7 @@ npx expo start
 
 ## 3. Установка на iPhone
 
-**Вариант А — бесплатный Apple ID + SideStore**
-1. Запушить репозиторий на GitHub.
-2. Actions → «iOS unsigned IPA» → Run workflow (~15–25 мин).
-3. Скачать артефакт `Music-unsigned.ipa`.
-4. Установить через SideStore (он переподписывает своим Apple ID, обновление подписи раз в 7 дней).
+**Вариант А — бесплатный Apple ID + SideStore** (выбран) — пошагово в [docs/ios-sideload.md](docs/ios-sideload.md).
 
 **Вариант Б — Apple Developer Program ($99/год)**
 

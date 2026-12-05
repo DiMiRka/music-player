@@ -2,6 +2,15 @@ name: iOS unsigned IPA
 
 on:
   workflow_dispatch:
+  push:
+    branches: [master, main]
+    paths:
+      - 'src/**'
+      - 'assets/**'
+      - 'app.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/ios-unsigned.yml'
 
 concurrency:
   group: ios-unsigned
