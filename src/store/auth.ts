@@ -28,6 +28,8 @@ export const useAuth = create<AuthState>((set) => ({
         const config: ServerConfig = JSON.parse(raw);
         set({ config, client: await SubsonicClient.create(config, md5) });
       }
+    } catch (e) {
+      console.warn('Failed to restore server config', e);
     } finally {
       set({ ready: true });
     }
