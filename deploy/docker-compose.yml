@@ -4,7 +4,7 @@ services:
     restart: unless-stopped
     user: "1000:1000"
     environment:
-      ND_SCANSCHEDULE: 1h
+      ND_SCANNER_SCHEDULE: 1h
       ND_LOGLEVEL: info
       ND_SESSIONTIMEOUT: 720h
       ND_BASEURL: ""

@@ -10,12 +10,13 @@ import { SeekBar } from '@/components/SeekBar';
 import { showActions } from '@/components/songMenu';
 import {
   currentSong,
-  cycleRepeat,
   getPlaylist,
   next,
   previous,
   seekTo,
   togglePlay,
+  toggleRepeat,
+  toggleRepeatOne,
   toggleShuffle,
   usePlayer,
 } from '@/player/player';
@@ -141,7 +142,7 @@ function Player() {
         <Pressable hitSlop={10} onPress={next}>
           <Ionicons name="play-skip-forward" size={36} color={colors.text} />
         </Pressable>
-        <Pressable hitSlop={10} onPress={cycleRepeat}>
+        <Pressable hitSlop={10} onPress={toggleRepeat} onLongPress={toggleRepeatOne}>
           <View>
             <Ionicons name="repeat" size={26} color={repeat === 'none' ? colors.text : colors.accent} />
             {repeat === 'single' ? <Text style={styles.repeatOne}>1</Text> : null}

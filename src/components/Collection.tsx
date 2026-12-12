@@ -78,6 +78,13 @@ export function Collection({
         </Pressable>
         {headerActions}
         <View style={{ flex: 1 }} />
+        <Pressable
+          hitSlop={8}
+          onPress={() => playSongs([...songs].reverse(), 0, { shuffle: false })}
+          style={styles.iconBtn}
+        >
+          <Ionicons name="swap-vertical" size={28} color={colors.textSecondary} />
+        </Pressable>
         <Pressable hitSlop={8} onPress={() => playSongs(songs, 0, { shuffle: true })} style={styles.iconBtn}>
           <Ionicons name="shuffle" size={28} color={colors.textSecondary} />
         </Pressable>

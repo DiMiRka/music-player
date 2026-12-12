@@ -96,6 +96,7 @@ function onTrackStarted() {
 function loadQueue(entries: QueueEntry[], startIndex: number) {
   const p = getPlaylist();
   p.clear();
+  p.loop = usePlayer.getState().repeat;
   entries.forEach((e) => p.add(sourceFor(e.song)));
   usePlayer.setState({ queue: entries, currentIndex: startIndex });
   if (startIndex > 0) p.skipTo(startIndex);
@@ -144,11 +145,17 @@ export function skipTo(index: number) {
   if (!getPlaylist().playing) getPlaylist().play();
 }
 
-export function cycleRepeat() {
-  const order: RepeatMode[] = ['none', 'all', 'single'];
-  const repeat = order[(order.indexOf(usePlayer.getState().repeat) + 1) % order.length];
+function setRepeat(repeat: RepeatMode) {
   getPlaylist().loop = repeat;
   usePlayer.setState({ repeat });
+}
+
+export function toggleRepeat() {
+  setRepeat(usePlayer.getState().repeat === 'none' ? 'all' : 'none');
+}
+
+export function toggleRepeatOne() {
+  setRepeat(usePlayer.getState().repeat === 'single' ? 'all' : 'single');
 }
 
 function replaceUpcoming(newQueue: QueueEntry[]) {
