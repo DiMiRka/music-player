@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, ScrollViewInstance, StyleSheet, Text } from 'react-native';
-import { activeLineIndex, Lyrics as LyricsData } from '@/lib/lyrics';
+import { activeLineIndex, introCountdown, Lyrics as LyricsData } from '@/lib/lyrics';
 import { colors, spacing } from '@/theme';
 
 type Props = { lyrics: LyricsData; position: number; playing: boolean; onSeek: (seconds: number) => void };
@@ -11,35 +11,43 @@ const MAX_EXTRAPOLATE_MS = 1000;
 const RESUME_AUTOSCROLL_MS = 3000;
 
 /** Status updates arrive every 500 ms; extrapolate between them so the highlight is not late. */
-function useActiveLine(lyrics: LyricsData, position: number, playing: boolean) {
+type Progress = { active: number; countdown: number | null };
+
+function useLyricsProgress(lyrics: LyricsData, position: number, playing: boolean) {
   const anchor = useRef({ position, at: Date.now() });
   if (anchor.current.position !== position) anchor.current = { position, at: Date.now() };
 
-  const compute = () => {
-    if (!lyrics.synced) return -1;
+  const compute = (): Progress => {
+    if (!lyrics.synced) return { active: -1, countdown: null };
     const { position: p, at } = anchor.current;
     const elapsed = playing ? Math.min(Date.now() - at, MAX_EXTRAPOLATE_MS) : 0;
-    return activeLineIndex(lyrics.lines, p * 1000 + elapsed + LEAD_MS);
+    const ms = p * 1000 + elapsed + LEAD_MS;
+    return { active: activeLineIndex(lyrics.lines, ms), countdown: introCountdown(lyrics.lines, ms) };
   };
 
-  const [active, setActive] = useState(compute);
+  const [progress, setProgress] = useState(compute);
+  const update = () => {
+    const next = compute();
+    setProgress((prev) => (prev.active === next.active && prev.countdown === next.countdown ? prev : next));
+  };
+
   useEffect(() => {
-    setActive(compute());
+    update();
     if (!playing) return;
-    const timer = setInterval(() => setActive(compute()), TICK_MS);
+    const timer = setInterval(update, TICK_MS);
     return () => clearInterval(timer);
   }, [playing, position, lyrics]);
 
   const jumpTo = (index: number) => {
     anchor.current = { position: (lyrics.lines[index].start ?? 0) / 1000, at: Date.now() };
-    setActive(index);
+    update();
   };
 
-  return [active, jumpTo] as const;
+  return [progress, jumpTo] as const;
 }
 
 export function Lyrics({ lyrics, position, playing, onSeek }: Props) {
-  const [active, jumpTo] = useActiveLine(lyrics, position, playing);
+  const [{ active, countdown }, jumpTo] = useLyricsProgress(lyrics, position, playing);
   const [height, setHeight] = useState(0);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const offsets = useRef<number[]>([]);
@@ -108,7 +116,7 @@ export function Lyrics({ lyrics, position, playing, onSeek }: Props) {
               !lyrics.synced ? styles.plain : i === active ? styles.active : i < active ? styles.past : styles.future,
             ]}
           >
-            {line.pause ? '•  •  •' : line.text}
+            {!line.pause ? line.text : i === 0 && countdown !== null ? countdown : '•  •  •'}
           </Text>
         </Pressable>
       ))}

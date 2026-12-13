@@ -1,15 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Image, SectionList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, Pressable, SectionList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Album, Artist, SearchResult, Song } from '@/api/subsonic';
 import { musicGrabber, MusicGrabberTrack } from '@/api/music-grabber'; // <-- Импорт нового клиента
 import { ListRow } from '@/components/Cards';
 import { SongRow } from '@/components/SongRow';
+import { SwipeToDelete } from '@/components/SwipeToDelete';
 import { Empty } from '@/components/States';
 import { useNav } from '@/lib/nav';
 import { currentSong, playSongs, usePlayer } from '@/player/player';
 import { useClient } from '@/store/auth';
+import { useSearchHistory } from '@/store/searchHistory';
 import { colors, CONTENT_BOTTOM_PADDING, font, radius, spacing } from '@/theme';
 
 type Row = { kind: 'artist'; item: Artist } | { kind: 'album'; item: Album } | { kind: 'song'; item: Song; songs: Song[] };
@@ -20,6 +22,10 @@ export default function SearchScreen() {
   const insets = useSafeAreaInsets();
   const nav = useNav();
   const currentId = usePlayer((s) => currentSong(s)?.id);
+
+  const history = useSearchHistory((s) => s.entries);
+  const addToHistory = useSearchHistory((s) => s.add);
+  const removeFromHistory = useSearchHistory((s) => s.remove);
 
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<SearchMode>('local');
@@ -83,14 +89,67 @@ export default function SearchScreen() {
     }
   };
 
+  const showHistory = !query.trim();
+  const historyRows = history.map((e): Row => (e.kind === 'song' ? { ...e, songs: [e.item] } : e));
+
   // Формирование секций для локального поиска
-  const sections = result
-    ? [
-        { title: 'Исполнители', data: result.artist.slice(0, 5).map((item): Row => ({ kind: 'artist', item })) },
-        { title: 'Альбомы', data: result.album.slice(0, 8).map((item): Row => ({ kind: 'album', item })) },
-        { title: 'Треки', data: result.song.map((item): Row => ({ kind: 'song', item, songs: result.song })) },
-      ].filter((s) => s.data.length)
-    : [];
+  const sections = showHistory
+    ? [{ title: 'История поиска', data: historyRows }].filter((s) => s.data.length)
+    : result
+      ? [
+          { title: 'Исполнители', data: result.artist.slice(0, 5).map((item): Row => ({ kind: 'artist', item })) },
+          { title: 'Альбомы', data: result.album.slice(0, 8).map((item): Row => ({ kind: 'album', item })) },
+          { title: 'Треки', data: result.song.map((item): Row => ({ kind: 'song', item, songs: result.song })) },
+        ].filter((s) => s.data.length)
+      : [];
+
+  const renderRow = (row: Row) => {
+    if (row.kind === 'artist') {
+      return (
+        <ListRow
+          title={row.item.name}
+          subtitle="Исполнитель"
+          coverArt={row.item.coverArt}
+          round
+          icon="person"
+          onPress={() => {
+            addToHistory({ kind: 'artist', item: row.item });
+            nav.openArtist(row.item.id);
+          }}
+        />
+      );
+    }
+    if (row.kind === 'album') {
+      return (
+        <ListRow
+          title={row.item.name}
+          subtitle={['Альбом', row.item.artist].filter(Boolean).join(' · ')}
+          coverArt={row.item.coverArt}
+          icon="disc"
+          onPress={() => {
+            addToHistory({ kind: 'album', item: row.item });
+            nav.openAlbum(row.item.id);
+          }}
+        />
+      );
+    }
+    return (
+      <SongRow
+        song={row.item}
+        active={row.item.id === currentId}
+        onPress={() => {
+          addToHistory({ kind: 'song', item: row.item });
+          playSongs(row.songs, row.songs.indexOf(row.item));
+        }}
+      />
+    );
+  };
+
+  const confirmClearHistory = () =>
+    Alert.alert('Очистить историю поиска?', undefined, [
+      { text: 'Отмена', style: 'cancel' },
+      { text: 'Очистить', style: 'destructive', onPress: () => useSearchHistory.getState().clear() },
+    ]);
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top + spacing.md }}>
@@ -138,37 +197,20 @@ export default function SearchScreen() {
           contentContainerStyle={{ paddingBottom: CONTENT_BOTTOM_PADDING }}
           renderSectionHeader={({ section }) => <Text style={[font.h3, styles.section]}>{section.title}</Text>}
           renderItem={({ item: row }) => {
-            if (row.kind === 'artist') {
-              return (
-                <ListRow
-                  title={row.item.name}
-                  subtitle="Исполнитель"
-                  coverArt={row.item.coverArt}
-                  round
-                  icon="person"
-                  onPress={() => nav.openArtist(row.item.id)}
-                />
-              );
-            }
-            if (row.kind === 'album') {
-              return (
-                <ListRow
-                  title={row.item.name}
-                  subtitle={['Альбом', row.item.artist].filter(Boolean).join(' · ')}
-                  coverArt={row.item.coverArt}
-                  icon="disc"
-                  onPress={() => nav.openAlbum(row.item.id)}
-                />
-              );
-            }
-            return (
-              <SongRow
-                song={row.item}
-                active={row.item.id === currentId}
-                onPress={() => playSongs(row.songs, row.songs.indexOf(row.item))}
-              />
+            const content = renderRow(row);
+            return showHistory ? (
+              <SwipeToDelete onDelete={() => removeFromHistory(row)}>{content}</SwipeToDelete>
+            ) : (
+              content
             );
           }}
+          ListFooterComponent={
+            showHistory && history.length ? (
+              <Pressable onPress={confirmClearHistory} style={styles.clearBtn}>
+                <Text style={styles.clearText}>Очистить историю</Text>
+              </Pressable>
+            ) : undefined
+          }
           ListEmptyComponent={
             query.trim() && !busy ? <Empty text="Ничего не найдено" /> : <Empty text="Что хочешь послушать?" />
           }
@@ -226,6 +268,16 @@ const styles = StyleSheet.create({
   },
   input: { flex: 1, color: colors.text, fontSize: 16, paddingVertical: 12 },
   section: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.sm },
+  clearBtn: {
+    alignSelf: 'center',
+    marginTop: spacing.xl,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.round,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  clearText: { color: colors.textSecondary, fontSize: 14, fontWeight: '600' },
 
   // Стили для переключателя
   modeToggleContainer: {

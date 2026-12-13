@@ -3,7 +3,8 @@ import type { StructuredLyrics } from '@/api/subsonic';
 export type LyricLine = { start?: number; text: string; pause?: boolean };
 export type Lyrics = { synced: boolean; lines: LyricLine[] };
 
-const INTRO_PAUSE_MS = 5000;
+export const COUNTDOWN_SECONDS = 3;
+const INTRO_PAUSE_MS = COUNTDOWN_SECONDS * 1000;
 
 function trimEmpty(lines: LyricLine[]): LyricLine[] {
   let from = 0;
@@ -46,6 +47,15 @@ export function pickLyrics(list: StructuredLyrics[]): Lyrics | null {
     if (lyrics) return lyrics;
   }
   return null;
+}
+
+/** 3, 2, 1 during the last seconds of the intro pause before the first line; null otherwise. */
+export function introCountdown(lines: LyricLine[], ms: number): number | null {
+  const first = lines[1]?.start;
+  if (!lines[0]?.pause || first === undefined) return null;
+  const left = first - ms;
+  if (left <= 0 || left > COUNTDOWN_SECONDS * 1000) return null;
+  return Math.ceil(left / 1000);
 }
 
 export function activeLineIndex(lines: LyricLine[], ms: number): number {
