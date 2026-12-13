@@ -10,6 +10,9 @@ services:
       ND_BASEURL: ""
       ND_ENABLESHARING: "false"
       ND_ENABLEDOWNLOADS: "true"
+      ND_PLUGINS_ENABLED: "true"
+      ND_PLUGINS_FOLDER: /data/plugins
+      ND_LYRICSPRIORITY: ".ttml,.yaml,.yml,.elrc,.lrc,.srt,.txt,embedded,nd-lyrics"
     volumes:
       - ./data:/data
       - ${MUSIC_DIR:-./music}:/music:ro

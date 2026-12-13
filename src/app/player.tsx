@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Cover } from '@/components/Cover';
+import { Lyrics } from '@/components/Lyrics';
 import { SeekBar } from '@/components/SeekBar';
 import { showActions } from '@/components/songMenu';
 import {
@@ -20,6 +21,7 @@ import {
   toggleShuffle,
   usePlayer,
 } from '@/player/player';
+import { toggleLyricsMode, useLyrics, useLyricsMode } from '@/player/lyrics';
 import { getClient, useAuth } from '@/store/auth';
 import { useDownloads } from '@/store/downloads';
 import { colors, spacing } from '@/theme';
@@ -38,6 +40,9 @@ function Player() {
   const shuffle = usePlayer((s) => s.shuffle);
   const repeat = usePlayer((s) => s.repeat);
   const status = useAudioPlaylistStatus(getPlaylist());
+  const lyrics = useLyrics(song.id);
+  const lyricsVisible = useLyricsMode((s) => s.visible);
+  const showLyrics = lyricsVisible && !!lyrics;
   const client = useAuth((s) => s.client);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -100,11 +105,24 @@ function Player() {
         </Pressable>
       </View>
 
-      <View style={styles.coverWrap}>
-        <Cover coverArt={song.coverArt} size={coverSize} />
-      </View>
+      {showLyrics && lyrics ? (
+        <View style={styles.lyricsWrap}>
+          <Lyrics
+            key={song.id}
+            lyrics={lyrics}
+            position={status.currentTime}
+            playing={status.playing}
+            onSeek={seekTo}
+          />
+        </View>
+      ) : (
+        <View style={styles.coverWrap}>
+          <Cover coverArt={song.coverArt} size={coverSize} />
+        </View>
+      )}
 
       <View style={styles.titleRow}>
+        {showLyrics ? <Cover coverArt={song.coverArt} size={52} /> : null}
         <View style={{ flex: 1 }}>
           <Text numberOfLines={1} style={styles.title}>
             {song.title}
@@ -151,7 +169,12 @@ function Player() {
       </View>
 
       <View style={styles.bottomRow}>
-        <View style={{ flex: 1 }}>
+        <Pressable hitSlop={12} onPress={toggleLyricsMode} disabled={!lyrics}>
+          <View style={[styles.lyricsBtn, showLyrics && styles.lyricsBtnOn, !lyrics && { opacity: 0.35 }]}>
+            <Text style={[styles.lyricsBtnText, showLyrics && { color: colors.bg }]}>Т</Text>
+          </View>
+        </Pressable>
+        <View style={{ flex: 1, alignItems: 'center' }}>
           {status.isBuffering ? <Text style={styles.buffering}>Загрузка…</Text> : null}
         </View>
         <Pressable hitSlop={12} onPress={() => router.push('/queue')}>
@@ -199,6 +222,18 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
   },
+  lyricsWrap: { flex: 1, paddingHorizontal: spacing.xl, marginVertical: spacing.md },
+  lyricsBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 7,
+    borderWidth: 2,
+    borderColor: colors.text,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lyricsBtnOn: { backgroundColor: colors.text },
+  lyricsBtnText: { color: colors.text, fontSize: 15, fontWeight: '800' },
   bottomRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.xl },
   buffering: { color: colors.textSecondary, fontSize: 13 },
 });

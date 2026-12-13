@@ -52,6 +52,13 @@ export type Playlist = {
   entry?: Song[];
 };
 
+export type StructuredLyrics = {
+  synced?: boolean;
+  offset?: number;
+  lang?: string;
+  line?: { start?: number; value?: string }[];
+};
+
 export type AlbumListType =
   | 'random'
   | 'newest'
@@ -221,6 +228,11 @@ export class SubsonicClient {
 
   async unstar(id: string): Promise<void> {
     await this.request('unstar', { id });
+  }
+
+  async getLyrics(songId: string): Promise<StructuredLyrics[]> {
+    const r = await this.request('getLyricsBySongId', { id: songId });
+    return r.lyricsList?.structuredLyrics ?? [];
   }
 
   async scrobble(id: string, submission = true): Promise<void> {

@@ -104,3 +104,19 @@ describe('SubsonicClient requests', () => {
     assert.match(client.coverArtUrl('al-1', 300)!, /getCoverArt\?.*id=al-1&size=300/);
   });
 });
+
+describe('SubsonicClient lyrics', () => {
+  it('requests getLyricsBySongId and returns structured lyrics', async () => {
+    const { client, calls } = await makeClient(
+      ok({ lyricsList: { structuredLyrics: [{ synced: true, line: [{ start: 0, value: 'hi' }] }] } }),
+    );
+    const lyrics = await client.getLyrics('s1');
+    assert.equal(lyrics[0].line?.[0].value, 'hi');
+    assert.match(calls[0], /\/rest\/getLyricsBySongId\?.*&id=s1$/);
+  });
+
+  it('returns an empty list when the song has no lyrics', async () => {
+    const { client } = await makeClient(ok({ lyricsList: {} }));
+    assert.deepEqual(await client.getLyrics('s1'), []);
+  });
+});
