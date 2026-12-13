@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
@@ -51,6 +52,13 @@ export default function LibraryScreen() {
             { text: 'Отмена', style: 'cancel' },
             { text: 'Удалить', style: 'destructive', onPress: () => useDownloads.getState().removeAll() },
           ]),
+      },
+      {
+        label: 'Обновить обложки',
+        run: async () => {
+          await Promise.all([Image.clearDiskCache(), Image.clearMemoryCache()]);
+          Alert.alert('Кеш обложек очищен', 'Перезапусти приложение, чтобы обложки загрузились заново.');
+        },
       },
       { label: 'Выйти с сервера', destructive: true, run: () => useAuth.getState().logout() },
     ]);
